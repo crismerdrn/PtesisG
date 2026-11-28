@@ -13,6 +13,59 @@ namespace CapaDatos
     {
         #region CONSULTAS DE STOCK
 
+        /// <summary>
+        /// Suma lo pedido en compras PENDIENTES (aún no recibido físicamente) por producto o insumo.
+        /// </summary>
+        private Dictionary<int, decimal> ObtenerPorRecibir(bool insumos)
+        {
+            var resultado = new Dictionary<int, decimal>();
+            try
+            {
+                using (SqlConnection cn = new SqlConnection(Conexion.CN))
+                {
+                    string columna = insumos ? "dc.INSUMO_id_insumo" : "dc.PRODUCTO_id_producto";
+                    var cmd = new SqlCommand($@"
+                        SELECT {columna} AS id_item, SUM(dc.cantidad) AS cantidad
+                        FROM DETALLE_COMPRA dc
+                        INNER JOIN COMPRA c ON c.id_compra = dc.COMPRA_id_compra
+                        WHERE c.Estado = 'PENDIENTE' AND {columna} IS NOT NULL
+                        GROUP BY {columna}", cn);
+                    cn.Open();
+                    using (SqlDataReader dr = cmd.ExecuteReader())
+                    {
+                        while (dr.Read())
+                        {
+                            resultado[Convert.ToInt32(dr["id_item"])] = Convert.ToDecimal(dr["cantidad"]);
+                        }
+                    }
+                }
+            }
+            catch (Exception)
+            {
+            }
+            return resultado;
+        }
+
+        private void AsignarPorRecibir(List<CMStock> lista, bool _)
+        {
+            var porRecibir = ObtenerPorRecibir(false);
+            foreach (var s in lista)
+            {
+                decimal c;
+                if (porRecibir.TryGetValue(s.PRODUCTO_id_producto, out c)) s.por_recibir = c;
+            }
+        }
+
+        private void AsignarPorRecibir(List<CMStockInsumo> lista, bool _)
+        {
+            var porRecibir = ObtenerPorRecibir(true);
+            foreach (var s in lista)
+            {
+                decimal c;
+                if (porRecibir.TryGetValue(s.INSUMO_id_insumo, out c)) s.por_recibir = c;
+            }
+        }
+
         public List<CMStock> ListarStockProductos(int? id_polleria = null)
         {
             List<CMStock> lista = new List<CMStock>();
@@ -62,6 +115,7 @@ namespace CapaDatos
                 // Log.Error(ex, "Error en ListarStockProductos");
             }
 
+            AsignarPorRecibir(lista, false);
             return lista;
         }
 
@@ -111,6 +165,7 @@ namespace CapaDatos
                 lista = new List<CMStockInsumo>();
             }
 
+            AsignarPorRecibir(lista, true);
             return lista;
         }
 

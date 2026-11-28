@@ -100,6 +100,15 @@
                             <small class="text-muted">@Model.FechaRegistro.ToString("dd/MM/yyyy HH:mm")</small>
                         </div>
 
+                        @if (Model.FechaRecepcion.HasValue)
+                        {
+                            <div class="col-md-6 mb-3">
+                                <label class="small text-muted">Recepción confirmada por</label>
+                                <p class="fw-bold mb-0">@Model.NombreUsuarioRecepcion</p>
+                                <small class="text-muted">@Model.FechaRecepcion.Value.ToString("dd/MM/yyyy HH:mm")</small>
+                            </div>
+                        }
+
                         <div class="col-12 mt-2">
                             <hr class="my-2" />
                             <div class="d-flex justify-content-between align-items-center">
@@ -122,7 +131,7 @@
                     @if (Model.Estado == "PENDIENTE" && ViewBag.PuedeCompletar == true)
                     {
                         <a href="@Url.Action("Completar", "Compra", new { id = Model.id_compra })" class="btn btn-success py-2">
-                            <i class="fas fa-check-circle me-1"></i> Completar Compra (Ingresar Stock)
+                            <i class="fas fa-truck-loading me-1"></i> Confirmar Recepción (Ingresar Stock)
                         </a>
                     }
 
@@ -137,6 +146,12 @@
                     {
                         <div class="alert alert-danger mb-0">
                             <i class="fas fa-lock me-1"></i> Esta compra se encuentra <strong>ANULADA</strong> y no admite modificaciones operativas.
+                        </div>
+                    }
+                    else if (Model.Estado == "PENDIENTE")
+                    {
+                        <div class="alert alert-warning mb-0">
+                            <i class="fas fa-truck me-1"></i> Pedido por recibir. El stock se sumará cuando un Administrador o Supervisor confirme la recepción.
                         </div>
                     }
                     else if (Model.Estado == "COMPLETADA")
@@ -175,29 +190,10 @@
                             var contador = 1;
                             // Las líneas que agregó una presentación con varios insumos (pollo entero -> presas)
                             // se muestran juntas en la línea que se compró.
-                            var lineas = new List<CapaModelo.CMDetalleCompra>();
-                            var componentesDe = new Dictionary<CapaModelo.CMDetalleCompra, List<CapaModelo.CMDetalleCompra>>();
-                            var principalPorPresentacion = new Dictionary<int, CapaModelo.CMDetalleCompra>();
-                            foreach (var d in Model.Detalles)
+                            foreach (var linea in CapaModelo.CMDetalleCompra.AgruparPorPresentacion(Model.Detalles))
                             {
-                                CapaModelo.CMDetalleCompra principal = null;
-                                if (d.IdPresentacion.HasValue
-                                    && principalPorPresentacion.TryGetValue(d.IdPresentacion.Value, out principal)
-                                    && principal.INSUMO_id_insumo != d.INSUMO_id_insumo)
-                                {
-                                    componentesDe[principal].Add(d);
-                                    continue;
-                                }
-                                lineas.Add(d);
-                                componentesDe[d] = new List<CapaModelo.CMDetalleCompra>();
-                                if (d.IdPresentacion.HasValue)
-                                {
-                                    principalPorPresentacion[d.IdPresentacion.Value] = d;
-                                }
-                            }
-                            foreach (var detalle in lineas)
-                            {
-                                var componentes = componentesDe[detalle];
+                                var detalle = linea.Key;
+                                var componentes = linea.Value;
                                 var subtotalLinea = detalle.subtotal + componentes.Sum(c => c.subtotal);
                                 var precioLinea = detalle.cantidad_presentacion > 0 ? subtotalLinea / detalle.cantidad_presentacion.Value : detalle.precioUnitario;
                                 <tr>
@@ -225,6 +221,13 @@
                                         else
                                         {
                                             @detalle.cantidad.ToString("#,##0.####")
+                                        }
+                                        @if (detalle.TieneFaltante)
+                                        {
+                                            var pedidoLinea = detalle.cantidad_presentacion.HasValue && detalle.cantidad > 0
+                                                ? detalle.cantidad_presentacion.Value * detalle.cantidad_pedida.Value / detalle.cantidad
+                                                : detalle.cantidad_pedida.Value;
+                                            <br /><span class="badge bg-danger">Pedido: @pedidoLinea.ToString("#,##0.####") @(detalle.cantidad_presentacion.HasValue ? detalle.NombrePresentacion : detalle.AbreviaturaMedida)</span>
                                         }
                                     </td>
                                     <td class="text-end">

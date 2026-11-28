@@ -51,7 +51,7 @@ namespace CapaModelo
 
         /// <summary>
         /// Consumo por unidad vendida tal como lo descuenta sp_Venta_RegistrarConStock:
-        /// en insumos medidos en kg o lts, una cantidad de 1 o más se interpreta en gramos o mililitros.
+        /// la cantidad de la receta está en la unidad del insumo y se descuenta tal cual.
         /// </summary>
         public string ConsumoPorUnidad
         {
@@ -61,13 +61,15 @@ namespace CapaModelo
         public static string FormatearConsumo(decimal cantidad, string abreviatura, string medida)
         {
             string abrev = (abreviatura ?? "").Trim();
-            string abrevMin = abrev.ToLowerInvariant();
-            if ((abrevMin == "kg" || abrevMin == "lts") && cantidad >= 1)
-            {
-                string menor = abrevMin == "kg" ? "gr" : "ml";
-                return $"{cantidad:0.####} {menor} = {cantidad / 1000m:0.####} {abrev}";
-            }
-            return $"{cantidad:0.####} {(string.IsNullOrEmpty(abrev) ? medida : abrev)}";
+            return $"{cantidad:#,##0.####} {(string.IsNullOrEmpty(abrev) ? medida : abrev)}";
+        }
+
+        /// <summary>
+        /// Precio por unidad chica (gr, ml): con 2 decimales Bs 0.0022 se vería como 0.00.
+        /// </summary>
+        public static string FormatearPrecio(decimal precio)
+        {
+            return precio != 0 && Math.Abs(precio) < 0.01m ? precio.ToString("0.######") : precio.ToString("N2");
         }
 
         // Constructor para inicializar propiedades

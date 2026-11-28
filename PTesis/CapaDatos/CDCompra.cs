@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Data;
+using System.Linq;
 using System.Data.SqlClient;
 using System.Diagnostics;
 using System.Xml.Linq;
@@ -246,10 +247,13 @@ namespace CapaDatos
                     END AS NombreProveedor,
                     CASE WHEN p.esEmpresa = 1 THEN p.NIT ELSE p.CI END AS DocumentoProveedor,
                     u.nombre + ' ' + u.apellido AS NombreUsuario,
-                    tc.Nombre AS NombreTipoCompra
+                    tc.Nombre AS NombreTipoCompra,
+                    c.FechaRecepcion,
+                    ur.nombre + ' ' + ur.apellido AS NombreUsuarioRecepcion
                 FROM COMPRA c
                 INNER JOIN PROVEEDOR p ON c.PROVEEDOR_id_proveedor = p.id_proveedor
                 INNER JOIN USUARIOS u ON c.USUARIOS_id_usuario = u.id_usuario
+                LEFT JOIN USUARIOS ur ON c.USUARIO_recepcion = ur.id_usuario
                 LEFT JOIN TIPO_COMPRA tc ON c.TIPO_COMPRA_id_tipoCompra = tc.id_tipoCompra
                 LEFT JOIN PAGO_COMPRA pc ON pc.COMPRA_id_compra = c.id_compra AND pc.estado = 1
                 LEFT JOIN TIPO_PAGO tp ON tp.id_tipoPago = pc.TIPO_PAGO_id_tipoPago
@@ -282,7 +286,9 @@ namespace CapaDatos
                                 DocumentoProveedor = dr["DocumentoProveedor"].ToString(),
                                 NombreUsuario = dr["NombreUsuario"].ToString(),
                                 NombreTipoCompra = dr["NombreTipoCompra"] != DBNull.Value ?
-                                    dr["NombreTipoCompra"].ToString() : "SIN TIPO"
+                                    dr["NombreTipoCompra"].ToString() : "SIN TIPO",
+                                FechaRecepcion = dr["FechaRecepcion"] != DBNull.Value ? Convert.ToDateTime(dr["FechaRecepcion"]) : (DateTime?)null,
+                                NombreUsuarioRecepcion = dr["NombreUsuarioRecepcion"] != DBNull.Value ? dr["NombreUsuarioRecepcion"].ToString() : null
                             };
                         }
                     }
@@ -315,6 +321,7 @@ namespace CapaDatos
                         END AS StockActual,
                         dc.PRESENTACION_id_presentacion,
                         dc.cantidad_presentacion,
+                        dc.cantidad_pedida,
                         pi.nombre AS NombrePresentacion
                     FROM DETALLE_COMPRA dc
                     LEFT JOIN PRESENTACION_INSUMO pi ON dc.PRESENTACION_id_presentacion = pi.id_presentacion
@@ -356,7 +363,8 @@ namespace CapaDatos
                                     StockActual = Convert.ToDecimal(dr["StockActual"]),
                                     IdPresentacion = dr["PRESENTACION_id_presentacion"] != DBNull.Value ? Convert.ToInt32(dr["PRESENTACION_id_presentacion"]) : (int?)null,
                                     cantidad_presentacion = dr["cantidad_presentacion"] != DBNull.Value ? Convert.ToDecimal(dr["cantidad_presentacion"]) : (decimal?)null,
-                                    NombrePresentacion = dr["NombrePresentacion"] != DBNull.Value ? dr["NombrePresentacion"].ToString() : null
+                                    NombrePresentacion = dr["NombrePresentacion"] != DBNull.Value ? dr["NombrePresentacion"].ToString() : null,
+                                    cantidad_pedida = dr["cantidad_pedida"] != DBNull.Value ? Convert.ToDecimal(dr["cantidad_pedida"]) : (decimal?)null
                                 });
                             }
                         }
@@ -407,7 +415,8 @@ namespace CapaDatos
             return respuesta;
         }
 
-        public CMRespuesta CompletarCompraConSP(int idCompra, int idPolleria, int idUsuario)
+        /// <param name="recibidos">idDetalleCompra -> cantidad recibida en la unidad de stock; null = todo lo pedido.</param>
+        public CMRespuesta CompletarCompraConSP(int idCompra, int idPolleria, int idUsuario, Dictionary<int, decimal> recibidos = null, int? idTipoPago = null)
         {
             CMRespuesta respuesta = new CMRespuesta();
 
@@ -421,6 +430,10 @@ namespace CapaDatos
                     cmd.Parameters.AddWithValue("@IdCompra", idCompra);
                     cmd.Parameters.AddWithValue("@IdPolleria", idPolleria);
                     cmd.Parameters.AddWithValue("@IdUsuario", idUsuario);
+                    cmd.Parameters.AddWithValue("@Recibidos", recibidos == null || recibidos.Count == 0
+                        ? (object)DBNull.Value
+                        : string.Join(",", recibidos.Select(r => r.Key + ":" + r.Value.ToString(System.Globalization.CultureInfo.InvariantCulture))));
+                    cmd.Parameters.AddWithValue("@IdTipoPago", (object)idTipoPago ?? DBNull.Value);
 
                     cmd.Parameters.Add("@Resultado", SqlDbType.Bit).Direction = ParameterDirection.Output;
                     cmd.Parameters.Add("@Mensaje", SqlDbType.VarChar, 500).Direction = ParameterDirection.Output;

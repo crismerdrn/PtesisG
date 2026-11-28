@@ -3274,3 +3274,175 @@ BEGIN
     END CATCH
 END;
 GO
+
+-- ============================================================================
+-- Recepción de compras a empresa: la compra queda PENDIENTE hasta que un
+-- Administrador o Supervisor confirma lo que llegó físicamente. Se puede
+-- registrar una cantidad recibida menor a la pedida; la pedida se conserva.
+-- ============================================================================
+IF COL_LENGTH('dbo.DETALLE_COMPRA', 'cantidad_pedida') IS NULL
+    ALTER TABLE dbo.DETALLE_COMPRA ADD cantidad_pedida DECIMAL(12,4) NULL;
+GO
+IF COL_LENGTH('dbo.COMPRA', 'USUARIO_recepcion') IS NULL
+    ALTER TABLE dbo.COMPRA ADD USUARIO_recepcion INT NULL
+        CONSTRAINT FK_COMPRA_USUARIO_recepcion REFERENCES dbo.USUARIOS(id_usuario);
+GO
+IF COL_LENGTH('dbo.COMPRA', 'FechaRecepcion') IS NULL
+    ALTER TABLE dbo.COMPRA ADD FechaRecepcion DATETIME NULL;
+GO
+
+-- @Recibidos: 'idDetalleCompra:cantidad,...' en la unidad de stock del ítem.
+-- NULL = se recibió todo lo pedido.
+CREATE OR ALTER PROCEDURE [dbo].[sp_Compra_Completar]
+    @IdCompra INT,
+    @IdPolleria INT,
+    @IdUsuario INT,
+    @Resultado BIT OUTPUT,
+    @Mensaje VARCHAR(500) OUTPUT,
+    @Recibidos VARCHAR(MAX) = NULL,
+    @IdTipoPago INT = NULL
+AS
+BEGIN
+    SET NOCOUNT ON;
+    SET @Resultado = 0;
+    SET @Mensaje = '';
+
+    BEGIN TRY
+        DECLARE @EstadoActual VARCHAR(50), @Referencia VARCHAR(100);
+
+        SELECT @EstadoActual = Estado, @Referencia = Referencia
+        FROM COMPRA
+        WHERE id_compra = @IdCompra;
+
+        IF @EstadoActual IS NULL
+        BEGIN
+            SET @Mensaje = 'La compra no existe';
+            RETURN;
+        END
+
+        IF @EstadoActual <> 'PENDIENTE'
+        BEGIN
+            SET @Mensaje = 'Solo se pueden completar compras en estado PENDIENTE. Estado actual: ' + @EstadoActual;
+            RETURN;
+        END
+
+        IF @IdTipoPago IS NOT NULL AND NOT EXISTS (SELECT 1 FROM TIPO_PAGO WHERE id_tipoPago = @IdTipoPago AND Estado = 1)
+        BEGIN
+            SET @Mensaje = 'El método de pago no existe o está inactivo';
+            RETURN;
+        END
+
+        DECLARE @Recepcion TABLE (IdDetalle INT PRIMARY KEY, Recibido DECIMAL(12,4));
+
+        IF @Recibidos IS NOT NULL
+        BEGIN
+            INSERT INTO @Recepcion (IdDetalle, Recibido)
+            SELECT TRY_CAST(LEFT(value, CHARINDEX(':', value) - 1) AS INT),
+                   TRY_CAST(SUBSTRING(value, CHARINDEX(':', value) + 1, 50) AS DECIMAL(12,4))
+            FROM STRING_SPLIT(@Recibidos, ',')
+            WHERE CHARINDEX(':', value) > 1;
+
+            IF EXISTS (SELECT 1 FROM @Recepcion WHERE IdDetalle IS NULL OR Recibido IS NULL OR Recibido < 0)
+            BEGIN
+                SET @Mensaje = 'Las cantidades recibidas no son válidas';
+                RETURN;
+            END
+
+            IF EXISTS (SELECT 1 FROM @Recepcion r
+                       LEFT JOIN DETALLE_COMPRA dc ON dc.id_detalleCompra = r.IdDetalle AND dc.COMPRA_id_compra = @IdCompra
+                       WHERE dc.id_detalleCompra IS NULL)
+            BEGIN
+                SET @Mensaje = 'Una de las líneas recibidas no pertenece a esta compra';
+                RETURN;
+            END
+
+            IF EXISTS (SELECT 1 FROM @Recepcion r
+                       INNER JOIN DETALLE_COMPRA dc ON dc.id_detalleCompra = r.IdDetalle
+                       WHERE r.Recibido > dc.cantidad)
+            BEGIN
+                SET @Mensaje = 'La cantidad recibida no puede ser mayor a la pedida';
+                RETURN;
+            END
+        END
+
+        IF NOT EXISTS (
+            SELECT 1 FROM DETALLE_COMPRA dc
+            LEFT JOIN @Recepcion r ON r.IdDetalle = dc.id_detalleCompra
+            WHERE dc.COMPRA_id_compra = @IdCompra AND ISNULL(r.Recibido, dc.cantidad) > 0)
+        BEGIN
+            SET @Mensaje = 'No se recibió ningún ítem. Si el pedido no llegó, anule la compra.';
+            RETURN;
+        END
+
+        BEGIN TRANSACTION;
+
+        UPDATE dc
+        SET cantidad_pedida = ISNULL(dc.cantidad_pedida, dc.cantidad),
+            cantidad_presentacion = CASE WHEN dc.cantidad_presentacion IS NULL OR dc.cantidad = 0 THEN dc.cantidad_presentacion
+                                         ELSE CAST(dc.cantidad_presentacion * r.Recibido / dc.cantidad AS DECIMAL(12,4)) END,
+            subtotal = CAST(dc.precioUnitario * r.Recibido AS DECIMAL(10,2)),
+            cantidad = r.Recibido
+        FROM DETALLE_COMPRA dc
+        INNER JOIN @Recepcion r ON r.IdDetalle = dc.id_detalleCompra
+        WHERE dc.COMPRA_id_compra = @IdCompra AND r.Recibido <> dc.cantidad;
+
+        UPDATE DETALLE_COMPRA
+        SET cantidad_pedida = cantidad
+        WHERE COMPRA_id_compra = @IdCompra AND cantidad_pedida IS NULL;
+
+        DECLARE @MontoTotal DECIMAL(10,2) = (SELECT SUM(subtotal) FROM DETALLE_COMPRA WHERE COMPRA_id_compra = @IdCompra);
+
+        UPDATE COMPRA
+        SET Estado = 'COMPLETADA',
+            MontoTotal = @MontoTotal,
+            USUARIO_recepcion = @IdUsuario,
+            FechaRecepcion = GETDATE()
+        WHERE id_compra = @IdCompra;
+
+        INSERT INTO PAGO_COMPRA (monto, fecha_pago, estado, COMPRA_id_compra, TIPO_PAGO_id_tipoPago)
+        VALUES (@MontoTotal, GETDATE(), 1, @IdCompra, ISNULL(@IdTipoPago, 1));
+
+        DECLARE @Observaciones VARCHAR(500) = 'Recepción de compra N° ' + ISNULL(NULLIF(@Referencia, ''), CAST(@IdCompra AS VARCHAR));
+
+        DECLARE @Detalles TABLE (
+            RowID INT IDENTITY(1,1),
+            IdProducto INT,
+            IdInsumo INT,
+            Cantidad DECIMAL(12,4)
+        );
+
+        INSERT INTO @Detalles (IdProducto, IdInsumo, Cantidad)
+        SELECT PRODUCTO_id_producto, INSUMO_id_insumo, cantidad
+        FROM DETALLE_COMPRA
+        WHERE COMPRA_id_compra = @IdCompra AND cantidad > 0;
+
+        DECLARE @Row INT = 1, @Max INT = (SELECT MAX(RowID) FROM @Detalles);
+        DECLARE @IdP INT, @IdI INT, @Cant DECIMAL(12,4);
+
+        WHILE @Row <= @Max
+        BEGIN
+            SELECT @IdP = IdProducto, @IdI = IdInsumo, @Cant = Cantidad FROM @Detalles WHERE RowID = @Row;
+
+            IF @IdP IS NOT NULL
+                EXEC dbo.sp_ActualizarStockProducto @id_producto = @IdP, @id_polleria = @IdPolleria, @cantidad = @Cant, @id_usuario = @IdUsuario, @tipo_movimiento = 'COMPRA', @id_referencia = @IdCompra, @observaciones = @Observaciones;
+            ELSE IF @IdI IS NOT NULL
+                EXEC dbo.sp_ActualizarStockInsumo @id_insumo = @IdI, @id_polleria = @IdPolleria, @cantidad = @Cant, @id_usuario = @IdUsuario, @tipo_movimiento = 'COMPRA', @id_referencia = @IdCompra, @observaciones = @Observaciones;
+
+            SET @Row = @Row + 1;
+        END
+
+        COMMIT TRANSACTION;
+
+        SET @Resultado = 1;
+        SET @Mensaje = CASE WHEN EXISTS (SELECT 1 FROM DETALLE_COMPRA WHERE COMPRA_id_compra = @IdCompra AND cantidad < cantidad_pedida)
+                            THEN 'Recepción confirmada con faltantes. Solo se sumó al stock lo recibido.'
+                            ELSE 'Recepción confirmada y stock actualizado exitosamente' END;
+    END TRY
+    BEGIN CATCH
+        IF @@TRANCOUNT > 0
+            ROLLBACK TRANSACTION;
+        SET @Resultado = 0;
+        SET @Mensaje = 'Error al completar compra: ' + ERROR_MESSAGE();
+    END CATCH
+END;
+GO

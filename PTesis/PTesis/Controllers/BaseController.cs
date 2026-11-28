@@ -19,6 +19,19 @@ namespace PTesis.Controllers
         }
 
         /// <summary>
+        /// Solo los roles Administrador o Supervisor confirman que una compra a empresa llegó físicamente.
+        /// </summary>
+        protected bool PuedeConfirmarRecepcion
+        {
+            get
+            {
+                string rol = (UsuarioSesion?.Rol ?? "").Trim();
+                return rol.Equals("Administrador", System.StringComparison.OrdinalIgnoreCase)
+                    || rol.Equals("Supervisor", System.StringComparison.OrdinalIgnoreCase);
+            }
+        }
+
+        /// <summary>
         /// Valida si el usuario tiene el permiso directo o alguna de sus acciones asociadas.
         /// No requiere cambiar llamadas existentes como TienePermiso("Clientes").
         /// </summary>
