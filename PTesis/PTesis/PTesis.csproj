@@ -339,6 +339,7 @@
     <Content Include="Views\Stock\StockBajoInsumos.cshtml" />
     <Content Include="Views\Stock\StockBajoProductos.cshtml" />
     <Content Include="Views\Stock\Insumos.cshtml" />
+    <Content Include="Views\Stock\PlatosDisponibles.cshtml" />
     <Content Include="Views\Stock\AjustarProducto.cshtml" />
     <Content Include="Views\Stock\AjustarInsumo.cshtml" />
     <Content Include="Views\Stock\ConfigurarMinimo.cshtml" />

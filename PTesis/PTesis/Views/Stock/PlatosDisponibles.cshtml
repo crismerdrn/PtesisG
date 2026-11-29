@@ -1,0 +1,118 @@
+@model CapaModelo.CMPlatosDisponiblesVista
+@{
+    ViewBag.Title = "Platos disponibles";
+    Func<int, string> colorPlatos = n => n <= 5 ? "danger" : (n <= 20 ? "warning" : "success");
+}
+
+<div class="container-fluid px-4">
+    <div class="mt-4 d-flex justify-content-between align-items-center flex-wrap">
+        <h2 class="fw-bold"><i class="fas fa-utensils me-2 text-primary"></i>Platos disponibles</h2>
+        <span class="text-muted"><i class="fas fa-store me-1"></i>@Model.NombrePolleria</span>
+    </div>
+
+    <div class="row mb-3">
+        <div class="col-md-8">
+            <div class="btn-group shadow-sm" role="group">
+                @Html.ActionLink("Productos", "Productos", "Stock", null, new { @class = "btn btn-outline-primary" })
+                @Html.ActionLink("Insumos", "Insumos", "Stock", null, new { @class = "btn btn-outline-primary" })
+                @Html.ActionLink("Historial", "Historial", "Stock", null, new { @class = "btn btn-outline-info" })
+                @Html.ActionLink("Platos disponibles", "PlatosDisponibles", "Stock", null, new { @class = "btn btn-success" })
+            </div>
+        </div>
+    </div>
+
+    <div class="alert alert-info small">
+        <i class="fas fa-info-circle me-1"></i>
+        Calculado con el stock disponible actual (no incluye compras por recibir). Los platos comparten insumos:
+        si vendes un 1/4 Pierna también bajan los económicos de pierna, por eso las cantidades no se suman.
+    </div>
+
+    @if (Model.StockPresas.Any())
+    {
+        <h5 class="fw-bold mb-3"><i class="fas fa-drumstick-bite me-2 text-warning"></i>Presas en stock</h5>
+        <div class="row g-3 mb-4">
+            @foreach (var presa in Model.StockPresas)
+            {
+                var unidades = (int)Math.Floor(presa.StockActual);
+                <div class="col-6 col-md-3">
+                    <div class="card shadow-sm border-0 border-start border-4 border-@colorPlatos(unidades) h-100">
+                        <div class="card-body text-center">
+                            <div class="text-muted small text-uppercase">@presa.NombreInsumo</div>
+                            <div class="display-6 fw-bold text-@colorPlatos(unidades)">@presa.StockActual.ToString("#,##0.##")</div>
+                            <div class="small text-muted">@presa.Abreviatura</div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+
+    <h5 class="fw-bold mb-3"><i class="fas fa-concierge-bell me-2 text-primary"></i>Platos por producto</h5>
+    @if (!Model.Productos.Any())
+    {
+        <div class="alert alert-warning">No hay productos con receta activa.</div>
+    }
+    <div class="row g-3 mb-4">
+        @foreach (var producto in Model.Productos.OrderBy(p => p.Platos).ThenBy(p => p.NombreProducto))
+        {
+            var color = colorPlatos(producto.Platos);
+            <div class="col-md-6 col-xl-4">
+                <div class="card shadow-sm h-100 border-@color">
+                    <div class="card-header bg-@color @(color == "warning" ? "text-dark" : "text-white") d-flex justify-content-between align-items-center">
+                        <span class="fw-bold">@producto.NombreProducto</span>
+                        <span class="badge bg-light text-dark fs-6">@producto.Platos platos</span>
+                    </div>
+                    <div class="card-body small">
+                        @if (!string.IsNullOrEmpty(producto.Limitante))
+                        {
+                            <p class="mb-2"><i class="fas fa-exclamation-triangle me-1 text-@color"></i><strong>Limita:</strong> @producto.Limitante</p>
+                        }
+
+                        @if (producto.Presas.Any())
+                        {
+                            <div class="mb-2">
+                                <strong>Por presa:</strong>
+                                @foreach (var l in producto.Presas)
+                                {
+                                    <span class="badge bg-@colorPlatos(l.Platos) @(colorPlatos(l.Platos) == "warning" ? "text-dark" : "") me-1">@l.NombreInsumo: @l.Platos</span>
+                                }
+                            </div>
+                        }
+
+                        @if (producto.Guarniciones.Any())
+                        {
+                            <div class="mb-2">
+                                <strong>Con guarnición:</strong>
+                                @foreach (var l in producto.Guarniciones)
+                                {
+                                    <span class="badge bg-@colorPlatos(l.Platos) @(colorPlatos(l.Platos) == "warning" ? "text-dark" : "") me-1">@l.NombreInsumo: @l.Platos</span>
+                                }
+                            </div>
+                        }
+
+                        <table class="table table-sm mb-0">
+                            <thead class="table-light">
+                                <tr><th>Insumo</th><th class="text-end">Por plato</th><th class="text-end">Stock</th><th class="text-end">Platos</th></tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var l in producto.Lineas)
+                                {
+                                    <tr>
+                                        <td>
+                                            @l.NombreInsumo
+                                            @if (l.TipoConsumo == "GUARNICION") { <span class="text-muted">(guarnición)</span> }
+                                            else if (l.TipoConsumo == "PRESA") { <span class="text-muted">(presa a elegir)</span> }
+                                        </td>
+                                        <td class="text-end">@l.CantidadRequerida.ToString("#,##0.####") @l.Abreviatura</td>
+                                        <td class="text-end">@l.StockActual.ToString("#,##0.####") @l.Abreviatura</td>
+                                        <td class="text-end fw-bold text-@colorPlatos(l.Platos)">@l.Platos</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>

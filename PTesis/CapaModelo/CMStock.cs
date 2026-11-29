@@ -114,3 +114,71 @@ namespace CapaModelo
 
 }
 
+
+namespace CapaModelo
+{
+    public class CMPlatoLinea
+    {
+        public int IdInsumo { get; set; }
+        public string NombreInsumo { get; set; }
+        public string Abreviatura { get; set; }
+        public string TipoConsumo { get; set; }
+        public decimal CantidadRequerida { get; set; }
+        public decimal StockActual { get; set; }
+
+        public int Platos
+        {
+            get { return CantidadRequerida > 0 && StockActual > 0 ? (int)System.Math.Floor(StockActual / CantidadRequerida) : 0; }
+        }
+    }
+
+    /// <summary>
+    /// Platos que alcanzan con el stock disponible: las guarniciones son opcionales y
+    /// de la presa a elegir cuenta la que más rinde (misma regla que Rentabilidad).
+    /// </summary>
+    public class CMPlatoDisponible
+    {
+        public int IdProducto { get; set; }
+        public string NombreProducto { get; set; }
+        public decimal PrecioVenta { get; set; }
+        public System.Collections.Generic.List<CMPlatoLinea> Lineas { get; set; } = new System.Collections.Generic.List<CMPlatoLinea>();
+
+        public System.Collections.Generic.IEnumerable<CMPlatoLinea> Fijos => System.Linq.Enumerable.Where(Lineas, l => l.TipoConsumo == "FIJO");
+        public System.Collections.Generic.IEnumerable<CMPlatoLinea> Presas => System.Linq.Enumerable.Where(Lineas, l => l.TipoConsumo == "PRESA");
+        public System.Collections.Generic.IEnumerable<CMPlatoLinea> Guarniciones => System.Linq.Enumerable.Where(Lineas, l => l.TipoConsumo == "GUARNICION");
+
+        public int Platos
+        {
+            get
+            {
+                var limites = System.Linq.Enumerable.ToList(System.Linq.Enumerable.Select(Fijos, l => l.Platos));
+                if (System.Linq.Enumerable.Any(Presas))
+                    limites.Add(System.Linq.Enumerable.Max(Presas, l => l.Platos));
+                if (limites.Count == 0)
+                    limites = System.Linq.Enumerable.ToList(System.Linq.Enumerable.Select(Lineas, l => l.Platos));
+                return limites.Count == 0 ? 0 : System.Linq.Enumerable.Min(limites);
+            }
+        }
+
+        public string Limitante
+        {
+            get
+            {
+                int platos = Platos;
+                foreach (var l in Fijos)
+                    if (l.Platos == platos) return $"{l.NombreInsumo} ({l.StockActual:#,##0.####} {l.Abreviatura})";
+                if (System.Linq.Enumerable.Any(Presas)) return "Presas disponibles";
+                foreach (var l in Lineas)
+                    if (l.Platos == platos) return $"{l.NombreInsumo} ({l.StockActual:#,##0.####} {l.Abreviatura})";
+                return "";
+            }
+        }
+    }
+
+    public class CMPlatosDisponiblesVista
+    {
+        public string NombrePolleria { get; set; }
+        public System.Collections.Generic.List<CMPlatoLinea> StockPresas { get; set; } = new System.Collections.Generic.List<CMPlatoLinea>();
+        public System.Collections.Generic.List<CMPlatoDisponible> Productos { get; set; } = new System.Collections.Generic.List<CMPlatoDisponible>();
+    }
+}

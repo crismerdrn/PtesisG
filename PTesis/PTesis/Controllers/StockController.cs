@@ -15,6 +15,27 @@ namespace PTesis.Controllers
 
         #region VISTAS PRINCIPALES
 
+        // GET: Stock/PlatosDisponibles
+        public ActionResult PlatosDisponibles()
+        {
+            if (!TienePermiso("Stock"))
+            {
+                TempData["Error"] = "No tiene permisos para acceder al módulo Stock.";
+                return RedirectToAction("Index", "Home");
+            }
+
+            var polleria = ObtenerPolleriaActiva();
+            if (polleria == null)
+            {
+                TempData["Error"] = "Seleccione una pollería para ver los platos disponibles.";
+                return RedirectToAction("Index", "Polleria");
+            }
+
+            var vista = cdStock.ListarPlatosDisponibles(polleria.id_polleria);
+            vista.NombrePolleria = polleria.Nombre;
+            return View(vista);
+        }
+
         // GET: Stock/Productos
         public ActionResult Productos(int? id_polleria = null, string buscar = "")
         {

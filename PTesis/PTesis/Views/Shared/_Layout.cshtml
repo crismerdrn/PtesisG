@@ -277,8 +277,11 @@
                                 <nav class="sb-sidenav-menu-nested nav">
                                     @if (permisos.Contains("Stock General") || permisos.Contains("StockGeneral") || esAdmin)
                                     {
-                                        <a class="nav-link @(controller == "Stock" ? "active" : "")" href="@Url.Action("Productos","Stock")">
+                                        <a class="nav-link @(controller == "Stock" && (string)ViewContext.RouteData.Values["action"] != "PlatosDisponibles" ? "active" : "")" href="@Url.Action("Productos","Stock")">
                                             <i class="fas fa-layer-group me-2"></i>Stock General
+                                        </a>
+                                        <a class="nav-link @(controller == "Stock" && (string)ViewContext.RouteData.Values["action"] == "PlatosDisponibles" ? "active" : "")" href="@Url.Action("PlatosDisponibles","Stock")">
+                                            <i class="fas fa-utensils me-2"></i>Platos disponibles
                                         </a>
                                     }
                                     @if (permisos.Contains("Pollería") || permisos.Contains("Polleria") || esAdmin)
