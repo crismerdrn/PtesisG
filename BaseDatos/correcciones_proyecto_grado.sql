@@ -1,4 +1,4 @@
-﻿-- Objetos que usan los procedimientos almacenados pero no estaban en el script de la base proyecto_grado.
+-- Objetos que usan los procedimientos almacenados pero no estaban en el script de la base proyecto_grado.
 USE proyecto_grado;
 GO
 
