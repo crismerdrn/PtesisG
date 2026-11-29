@@ -2617,8 +2617,8 @@ BEGIN
         cantidad_requerida DECIMAL(10,4),
         MedidaInsumo NVARCHAR(50),
         AbreviaturaMedida NVARCHAR(20),
-        UltimoPrecioCompra DECIMAL(10,2),
-        PrecioPromedio3Meses DECIMAL(10,2),
+        UltimoPrecioCompra DECIMAL(18,6),
+        PrecioPromedio3Meses DECIMAL(18,6),
         CostoInsumo DECIMAL(10,2),
         StockActual DECIMAL(12,4),
         UnidadesProducibles INT
