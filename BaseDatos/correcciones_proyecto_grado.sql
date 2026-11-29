@@ -3380,7 +3380,8 @@ BEGIN
         SET cantidad_pedida = ISNULL(dc.cantidad_pedida, dc.cantidad),
             cantidad_presentacion = CASE WHEN dc.cantidad_presentacion IS NULL OR dc.cantidad = 0 THEN dc.cantidad_presentacion
                                          ELSE CAST(dc.cantidad_presentacion * r.Recibido / dc.cantidad AS DECIMAL(12,4)) END,
-            subtotal = CAST(dc.precioUnitario * r.Recibido AS DECIMAL(10,2)),
+            subtotal = CASE WHEN dc.cantidad = 0 THEN 0
+                            ELSE CAST(dc.subtotal * r.Recibido / dc.cantidad AS DECIMAL(10,2)) END,
             cantidad = r.Recibido
         FROM DETALLE_COMPRA dc
         INNER JOIN @Recepcion r ON r.IdDetalle = dc.id_detalleCompra
@@ -3390,7 +3391,10 @@ BEGIN
         SET cantidad_pedida = cantidad
         WHERE COMPRA_id_compra = @IdCompra AND cantidad_pedida IS NULL;
 
-        DECLARE @MontoTotal DECIMAL(10,2) = (SELECT SUM(subtotal) FROM DETALLE_COMPRA WHERE COMPRA_id_compra = @IdCompra);
+        DECLARE @MontoTotal DECIMAL(10,2) =
+            CASE WHEN EXISTS (SELECT 1 FROM DETALLE_COMPRA WHERE COMPRA_id_compra = @IdCompra AND cantidad < cantidad_pedida)
+                 THEN (SELECT SUM(subtotal) FROM DETALLE_COMPRA WHERE COMPRA_id_compra = @IdCompra)
+                 ELSE (SELECT MontoTotal FROM COMPRA WHERE id_compra = @IdCompra) END;
 
         UPDATE COMPRA
         SET Estado = 'COMPLETADA',
