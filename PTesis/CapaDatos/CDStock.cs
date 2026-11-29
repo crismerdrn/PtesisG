@@ -89,7 +89,8 @@ namespace CapaDatos
                         INNER JOIN INSUMO i ON i.id_insumo = ip.INSUMO_id_insumo
                         LEFT JOIN MEDIDAS m ON m.id_medida = i.MEDIDAS_id_medida
                         LEFT JOIN STOCK_INSUMO si ON si.INSUMO_id_insumo = i.id_insumo AND si.POLLERIA_id_polleria = @IdPolleria
-                        WHERE ip.estado = 1 AND i.estado = 1 AND p.Estado = 1
+                        WHERE ip.estado = 1 AND p.Estado = 1
+                          AND (i.estado = 1 OR ISNULL(ip.tipo_consumo, 'FIJO') <> 'PRESA')
                         ORDER BY p.Nombre, i.nombre", cn);
                     cmd.Parameters.AddWithValue("@IdPolleria", idPolleria);
                     cn.Open();
