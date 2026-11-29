@@ -160,6 +160,17 @@ namespace CapaModelo
             }
         }
 
+        /// <summary>Platos con esa presa o guarnición, limitados también por los insumos fijos.</summary>
+        public int PlatosCon(CMPlatoLinea linea)
+        {
+            int platos = linea.Platos;
+            foreach (var l in Fijos)
+                platos = System.Math.Min(platos, l.Platos);
+            if (linea.TipoConsumo == "GUARNICION" && System.Linq.Enumerable.Any(Presas))
+                platos = System.Math.Min(platos, System.Linq.Enumerable.Max(Presas, l => l.Platos));
+            return platos;
+        }
+
         public string Limitante
         {
             get

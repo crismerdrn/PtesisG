@@ -1,4 +1,4 @@
-@model CapaModelo.CMPlatosDisponiblesVista
+﻿@model CapaModelo.CMPlatosDisponiblesVista
 @{
     ViewBag.Title = "Platos disponibles";
     Func<int, string> colorPlatos = n => n <= 5 ? "danger" : (n <= 20 ? "warning" : "success");
@@ -74,7 +74,8 @@
                                 <strong>Por presa:</strong>
                                 @foreach (var l in producto.Presas)
                                 {
-                                    <span class="badge bg-@colorPlatos(l.Platos) @(colorPlatos(l.Platos) == "warning" ? "text-dark" : "") me-1">@l.NombreInsumo: @l.Platos</span>
+                                    var n = producto.PlatosCon(l);
+                                    <span class="badge bg-@colorPlatos(n) @(colorPlatos(n) == "warning" ? "text-dark" : "") me-1">@l.NombreInsumo: @n</span>
                                 }
                             </div>
                         }
@@ -85,7 +86,8 @@
                                 <strong>Con guarnición:</strong>
                                 @foreach (var l in producto.Guarniciones)
                                 {
-                                    <span class="badge bg-@colorPlatos(l.Platos) @(colorPlatos(l.Platos) == "warning" ? "text-dark" : "") me-1">@l.NombreInsumo: @l.Platos</span>
+                                    var n = producto.PlatosCon(l);
+                                    <span class="badge bg-@colorPlatos(n) @(colorPlatos(n) == "warning" ? "text-dark" : "") me-1">@l.NombreInsumo: @n</span>
                                 }
                             </div>
                         }
