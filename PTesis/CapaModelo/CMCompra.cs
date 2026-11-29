@@ -35,6 +35,8 @@ namespace CapaModelo
             public string NombreUsuario { get; set; }
             public string NombreTipoCompra { get; set; }
             public int TotalItems { get; set; }
+            public string NombreUsuarioRecepcion { get; set; }
+            public DateTime? FechaRecepcion { get; set; }
 
             public List<CMDetalleCompra> Detalles { get; set; }
 

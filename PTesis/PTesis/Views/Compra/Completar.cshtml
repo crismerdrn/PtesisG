@@ -1,13 +1,13 @@
 ﻿@model CapaModelo.CMCompra
 
 @{
-    ViewBag.Title = "Completar Compra";
+    ViewBag.Title = "Confirmar Recepción";
 }
 
 <div class="container-fluid px-4">
     <div class="card shadow-sm border-0 rounded-4 mt-4">
         <div class="card-header bg-success text-white rounded-top-4">
-            <h4 class="mb-0"><i class="fas fa-check-circle me-2"></i>Completar Compra</h4>
+            <h4 class="mb-0"><i class="fas fa-check-circle me-2"></i>Confirmar Recepción de Compra</h4>
         </div>
 
         <div class="card-body">
@@ -72,22 +72,27 @@
                                     <thead class="table-light">
                                         <tr>
                                             <th width="5%">#</th>
-                                            <th width="40%">Item</th>
-                                            <th width="15%" class="text-center">Tipo</th>
-                                            <th width="15%" class="text-center">Cantidad</th>
-                                            <th width="25%" class="text-end">Subtotal</th>
+                                            <th width="35%">Item</th>
+                                            <th width="10%" class="text-center">Tipo</th>
+                                            <th width="15%" class="text-center">Pedido</th>
+                                            <th width="20%" class="text-center">Recibido</th>
+                                            <th width="15%" class="text-end">Subtotal pedido</th>
                                         </tr>
                                     </thead>
                                     <tbody>
                                         @if (Model.Detalles != null && Model.Detalles.Any())
                                         {
                                             var contador = 1;
-                                            foreach (var detalle in Model.Detalles)
+                                            foreach (var linea in CapaModelo.CMDetalleCompra.AgruparPorPresentacion(Model.Detalles))
                                             {
+                                                var detalle = linea.Key;
+                                                var componentes = linea.Value;
+                                                var pedido = detalle.cantidad_presentacion ?? detalle.cantidad;
+                                                var unidad = detalle.cantidad_presentacion.HasValue ? detalle.NombrePresentacion : detalle.AbreviaturaMedida;
                                                 <tr>
                                                     <td class="text-center">@contador</td>
                                                     <td>
-                                                        <small>@detalle.NombreItem</small>
+                                                        <small>@detalle.NombreItem@foreach (var c in componentes){<text> + @c.NombreItem</text>}</small>
                                                         @if (!string.IsNullOrEmpty(detalle.DescripcionItem))
                                                         {
                                                             <br />
@@ -104,14 +109,24 @@
                                                             <span class="badge bg-warning text-dark">INSUMO</span>
                                                         }
                                                     </td>
-                                                    <td class="text-center">@detalle.cantidad</td>
-                                                    <td class="text-end">Bs. @detalle.subtotal.ToString("0.00")</td>
+                                                    <td class="text-center">@pedido.ToString("#,##0.####") @unidad</td>
+                                                    <td class="text-center">
+                                                        <input type="hidden" name="idDetalle" value="@detalle.id_detalleCompra" form="formRecepcion" />
+                                                        <div class="input-group input-group-sm">
+                                                            <input type="number" name="cantidadRecibida" form="formRecepcion"
+                                                                   class="form-control text-end input-recibido"
+                                                                   min="0" max="@pedido.ToString(System.Globalization.CultureInfo.InvariantCulture)" step="any"
+                                                                   value="@pedido.ToString(System.Globalization.CultureInfo.InvariantCulture)" required />
+                                                            <span class="input-group-text">@unidad</span>
+                                                        </div>
+                                                    </td>
+                                                    <td class="text-end">Bs. @((detalle.subtotal + componentes.Sum(c => c.subtotal)).ToString("0.00"))</td>
                                                 </tr>
                                                 contador++;
                                             }
                                         }
                                         <tr class="table-light">
-                                            <td colspan="4" class="text-end fw-bold">TOTAL:</td>
+                                            <td colspan="5" class="text-end fw-bold">TOTAL PEDIDO:</td>
                                             <td class="text-end fw-bold text-success">Bs. @Model.MontoTotal.ToString("0.00")</td>
                                         </tr>
                                     </tbody>
@@ -127,15 +142,21 @@
                 <h5><i class="fas fa-check-circle me-2"></i>¿Qué sucede al completar la compra?</h5>
                 <ul class="mb-0">
                     <li>El estado cambiará de <strong>PENDIENTE</strong> a <strong>COMPLETADA</strong></li>
-                    <li>Se actualizará el stock en la pollería activa</li>
+                    <li>Se sumará al stock de la pollería activa solo lo recibido. Si llegó menos de lo pedido, corrija la cantidad en "Recibido"</li>
+                    <li>El monto de la compra se recalcula con lo recibido; lo pedido queda registrado</li>
                     <li>Se registrará el movimiento en el historial de stock</li>
                     <li>La compra quedará registrada como finalizada</li>
                 </ul>
             </div>
 
-            @using (Html.BeginForm("ConfirmarCompletar", "Compra", new { id = Model.id_compra }, FormMethod.Post))
+            @using (Html.BeginForm("ConfirmarCompletar", "Compra", new { id = Model.id_compra }, FormMethod.Post, new { id = "formRecepcion" }))
             {
                 @Html.AntiForgeryToken()
+
+                <div class="mb-3">
+                    <label class="form-label fw-bold" for="idTipoPago">Método de Pago</label>
+                    @Html.DropDownList("idTipoPago", ViewBag.ListaTiposPago as SelectList, new { @class = "form-select", id = "idTipoPago" })
+                </div>
 
                 <div class="mb-4">
                     <label class="form-label fw-bold">Observaciones (Opcional)</label>
@@ -152,7 +173,7 @@
                     </div>
                     <div>
                         <button type="submit" class="btn btn-success px-4" onclick="return confirmarCompletar()">
-                            <i class="fas fa-check-circle me-1"></i> Completar Compra
+                            <i class="fas fa-check-circle me-1"></i> Confirmar Recepción
                         </button>
                     </div>
                 </div>
@@ -164,8 +185,8 @@
 @section JavaScript{
     <script>
         function confirmarCompletar() {
-            return confirm('¿Está seguro de marcar esta compra como COMPLETADA?\n\n' +
-                '✅ Esta acción actualizará el stock en la pollería.\n' +
+            return confirm('¿Confirma que recibió físicamente estas cantidades?\n\n' +
+                '✅ Se sumará al stock solo lo recibido.\n' +
                 '✅ El estado cambiará permanentemente.\n\n' +
                 '¿Desea continuar?');
         }

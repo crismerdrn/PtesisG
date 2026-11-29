@@ -111,8 +111,8 @@
                                 <td class="text-center">
                                     <span class="fw-bold">@CapaModelo.CMInsumoProducto.FormatearConsumo(item.cantidad_requerida, item.AbreviaturaMedida, item.MedidaInsumo)</span>
                                 </td>
-                                <td class="text-end">Bs. @item.UltimoPrecioCompra.ToString("N2")</td>
-                                <td class="text-end">Bs. @item.PrecioPromedio3Meses.ToString("N2")</td>
+                                <td class="text-end">Bs. @CapaModelo.CMInsumoProducto.FormatearPrecio(item.UltimoPrecioCompra)</td>
+                                <td class="text-end">Bs. @CapaModelo.CMInsumoProducto.FormatearPrecio(item.PrecioPromedio3Meses)</td>
                                 <td class="text-end fw-bold text-danger">Bs. @item.CostoInsumo.ToString("N2")</td>
                                 <td class="text-center">
                                     <span class="badge bg-secondary">

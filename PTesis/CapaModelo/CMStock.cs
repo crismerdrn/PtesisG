@@ -25,6 +25,8 @@ namespace CapaModelo
             public string abreviatura { get; set; }
             public string polleria_nombre { get; set; }
             public string estado_stock { get; set; }
+            // Cantidad en compras PENDIENTES: pedida pero aún no recibida físicamente.
+            public decimal por_recibir { get; set; }
 
             // Objetos relacionados
             public CMProducto oProducto { get; set; }
@@ -53,6 +55,8 @@ namespace CapaModelo
             public string abreviatura { get; set; }
             public string polleria_nombre { get; set; }
             public string estado_stock { get; set; }
+            // Cantidad en compras PENDIENTES: pedida pero aún no recibida físicamente.
+            public decimal por_recibir { get; set; }
 
             // Objetos relacionados
             public CMInsumo oInsumo { get; set; }

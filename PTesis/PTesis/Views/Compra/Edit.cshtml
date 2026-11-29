@@ -52,7 +52,7 @@
                                     placeholder = "Referencia",
                                     maxlength = "50"
                                 })
-                            <label for="Referencia">Referencia (Opcional)</label>
+                            <label for="Referencia">N° Factura / Nota (Opcional, solo empresa)</label>
                         </div>
                     </div>
 
@@ -125,15 +125,9 @@
 
                     <div class="col-md-4">
                         <div class="form-floating">
-                            @Html.DropDownListFor(m => m.Estado,
-                                ViewBag.ListaEstados as SelectList,
-                                new
-                                {
-                                    @class = "form-select",
-                                    id = "EstadoSelect"
-                                })
-                            <label for="EstadoSelect">Estado</label>
-                        </div>
+                            <input type="text" class="form-control bg-light" id="EstadoInfo" readonly value="Seleccione un proveedor" />
+                            <label for="EstadoInfo">Estado al guardar</label>
+</div>
                     </div>
 
                     <div class="col-md-4">
@@ -259,7 +253,8 @@
             urlBuscarProductos: '@Url.Action("BuscarProductos", "Compra")',
             urlBuscarInsumos: '@Url.Action("BuscarInsumos", "Compra")',
             urlObtenerPresentaciones: '@Url.Action("ObtenerPresentaciones", "Compra")',
-            idPolleria: parseInt('@(ViewBag.IdPolleria ?? 0)', 10) || 0
+            idPolleria: parseInt('@(ViewBag.IdPolleria ?? 0)', 10) || 0,
+            proveedoresEmpresa: @Html.Raw(Newtonsoft.Json.JsonConvert.SerializeObject(ViewBag.ProveedoresEmpresa ?? new List<int>()))
         };
 
         $(document).ready(function () {

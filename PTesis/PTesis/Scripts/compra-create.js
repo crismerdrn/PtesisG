@@ -16,7 +16,9 @@ $(document).ready(function () {
         if ($(this).val()) {
             $(this).removeClass('is-invalid'); $(this).siblings('.invalid-feedback, .text-danger').hide();
         }
+        actualizarTipoProveedor();
     });
+    actualizarTipoProveedor();
 
     // Filtro de tipo
     $('.dropdown-item[data-tipo]').click(function (e) {
@@ -319,6 +321,37 @@ function limpiarFormulario() {
     });
 }
 
+// Empresa: factura habilitada y la compra queda PENDIENTE hasta confirmar la recepción.
+// Persona: sin factura y el stock se suma al guardar.
+function proveedorEsEmpresa() {
+    const id = parseInt($('#ProveedorSelect').val(), 10);
+    const empresas = (typeof COMPRA_CONFIG !== 'undefined' && COMPRA_CONFIG.proveedoresEmpresa) || [];
+    return !isNaN(id) && empresas.indexOf(id) !== -1;
+}
+
+function estadoSegunProveedor() {
+    if (!$('#ProveedorSelect').val()) return '';
+    return proveedorEsEmpresa() ? 'PENDIENTE' : 'COMPLETADA';
+}
+
+function actualizarTipoProveedor() {
+    const $referencia = $('#Referencia');
+    const hayProveedor = !!$('#ProveedorSelect').val();
+    const esEmpresa = proveedorEsEmpresa();
+    $referencia.prop('disabled', !esEmpresa);
+    if (!esEmpresa) $referencia.val('');
+    $referencia.attr('placeholder', esEmpresa ? 'N° Factura / Nota' : 'Solo para proveedor empresa');
+
+    const $estado = $('#EstadoInfo');
+    if (!hayProveedor) {
+        $estado.val('Seleccione un proveedor');
+    } else if (esEmpresa) {
+        $estado.val('PENDIENTE - se confirma al recibir');
+    } else {
+        $estado.val('COMPLETADA - suma stock al guardar');
+    }
+}
+
 // Envío del formulario
 $('#formCompra').submit(function (e) {
     e.preventDefault();
@@ -364,7 +397,7 @@ $('#formCompra').submit(function (e) {
         return false;
     }
 
-    const estado = $('#EstadoSelect').val();
+    const estado = estadoSegunProveedor();
     const total = $('#MontoTotal').val();
 
     Swal.fire({
@@ -373,7 +406,7 @@ $('#formCompra').submit(function (e) {
             <div class="text-start small">
                 <p class="mb-1"><strong>Estado:</strong> ${estado}</p>
                 <p class="mb-1"><strong>Monto Total:</strong> Bs. ${total}</p>
-                <p class="mb-0 text-muted">${estado === 'COMPLETADA' ? '⚠️ Se aumentará el inventario en almacén automáticamente.' : 'ℹ️ El stock se actualizará cuando pase a COMPLETADA.'}</p>
+                <p class="mb-0 text-muted">${estado === 'COMPLETADA' ? '⚠️ Se aumentará el inventario en almacén automáticamente.' : 'ℹ️ El stock se sumará cuando un Administrador o Supervisor confirme la recepción.'}</p>
             </div>
         `,
         icon: 'question',

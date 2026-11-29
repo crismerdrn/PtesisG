@@ -155,6 +155,8 @@ namespace PTesis.Controllers
                     return View(compra);
                 }
 
+                AplicarReglasProveedor(compra, proveedor);
+
                 var polleriaActiva = ObtenerPolleriaActiva();
                 if (polleriaActiva == null)
                 {
@@ -237,7 +239,7 @@ namespace PTesis.Controllers
 
             ViewBag.MostrarStock = true;
             ViewBag.PuedeAnular = (compra.Estado == "COMPLETADA" || compra.Estado == "PENDIENTE") && PuedeEliminar("Compras");
-            ViewBag.PuedeCompletar = (compra.Estado == "PENDIENTE") && PuedeEditar("Compras");
+            ViewBag.PuedeCompletar = (compra.Estado == "PENDIENTE") && PuedeConfirmarRecepcion;
 
             return View(compra);
         }
@@ -393,6 +395,8 @@ namespace PTesis.Controllers
                     return View(compra);
                 }
 
+                AplicarReglasProveedor(compra, proveedor);
+
                 var polleriaActiva = ObtenerPolleriaActiva();
                 if (polleriaActiva == null)
                 {
@@ -519,9 +523,9 @@ namespace PTesis.Controllers
 
         public ActionResult Completar(int id)
         {
-            if (!PuedeEditar("Compras"))
+            if (!PuedeConfirmarRecepcion)
             {
-                TempData["Error"] = "No tiene permisos para completar Compras.";
+                TempData["Error"] = "Solo un Administrador o Supervisor puede confirmar la recepción de una compra.";
                 return RedirectToAction("Details", new { id = id });
             }
 
@@ -540,20 +544,21 @@ namespace PTesis.Controllers
 
             ViewBag.Compra = compra;
             ViewBag.MostrarInfoStock = true;
-            ViewBag.InfoStock = "⚠️ ALERTA: Al completar esta compra, se actualizará el stock de todos los productos y/o insumos.";
+            ViewBag.InfoStock = "Al confirmar la recepción se sumará al stock solo la cantidad recibida de cada ítem.";
+            ViewBag.ListaTiposPago = new SelectList(cdCompra.ListarTiposPago(), "id_tipoPago", "nombre", 1);
 
             return View(compra);
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public ActionResult ConfirmarCompletar(int id)
+        public ActionResult ConfirmarCompletar(int id, int[] idDetalle, string[] cantidadRecibida, int? idTipoPago)
         {
             try
             {
-                if (!PuedeEditar("Compras"))
+                if (!PuedeConfirmarRecepcion)
                 {
-                    TempData["Error"] = "No tiene permisos para completar Compras.";
+                    TempData["Error"] = "Solo un Administrador o Supervisor puede confirmar la recepción de una compra.";
                     return RedirectToAction("Details", new { id = id });
                 }
 
@@ -566,8 +571,22 @@ namespace PTesis.Controllers
                     return RedirectToAction("Details", new { id = id });
                 }
 
-                // Parámetros de usuario y pollería incluidos
-                var respuesta = cdCompra.CambiarEstadoCompra(id, "COMPLETADA", usuarioActual.id_usuario, polleriaActiva.id_polleria);
+                var compra = cdCompra.ObtenerCompraPorId(id);
+                if (compra == null)
+                {
+                    TempData["Error"] = "Compra no encontrada.";
+                    return RedirectToAction("Index");
+                }
+
+                string errorRecepcion;
+                var recibidos = CalcularRecibidos(compra, idDetalle, cantidadRecibida, out errorRecepcion);
+                if (errorRecepcion != null)
+                {
+                    TempData["Error"] = errorRecepcion;
+                    return RedirectToAction("Completar", new { id = id });
+                }
+
+                var respuesta = cdCompra.CompletarCompraConSP(id, polleriaActiva.id_polleria, usuarioActual.id_usuario, recibidos, idTipoPago);
 
                 if (respuesta.Resultado)
                 {
@@ -725,12 +744,91 @@ namespace PTesis.Controllers
 
         #region MÉTODOS AUXILIARES
 
+        /// <summary>
+        /// Empresa: la mercadería llega después, la compra queda PENDIENTE hasta confirmar la recepción.
+        /// Persona: se entrega en el momento, la compra se completa y suma stock al guardar. No lleva factura.
+        /// </summary>
+        private static void AplicarReglasProveedor(CMCompra compra, CMProveedor proveedor)
+        {
+            compra.Estado = proveedor.esEmpresa ? "PENDIENTE" : "COMPLETADA";
+            if (!proveedor.esEmpresa)
+            {
+                compra.Referencia = null;
+            }
+        }
+
+        /// <summary>
+        /// Convierte lo recibido por línea (en la presentación si la tiene, si no en la unidad de stock)
+        /// a la cantidad en unidad de stock de cada detalle, incluidas las presas de un pollo entero.
+        /// </summary>
+        private static Dictionary<int, decimal> CalcularRecibidos(CMCompra compra, int[] idDetalle, string[] cantidadRecibida, out string error)
+        {
+            error = null;
+            var recibidos = new Dictionary<int, decimal>();
+            if (idDetalle == null || cantidadRecibida == null || idDetalle.Length != cantidadRecibida.Length)
+            {
+                return null;
+            }
+
+            var ingresado = new Dictionary<int, decimal>();
+            for (int i = 0; i < idDetalle.Length; i++)
+            {
+                decimal valor;
+                string texto = (cantidadRecibida[i] ?? "").Trim().Replace(',', '.');
+                if (!decimal.TryParse(texto, System.Globalization.NumberStyles.Number, System.Globalization.CultureInfo.InvariantCulture, out valor) || valor < 0)
+                {
+                    error = "Ingrese cantidades recibidas válidas (0 o más).";
+                    return null;
+                }
+                ingresado[idDetalle[i]] = valor;
+            }
+
+            foreach (var linea in CMDetalleCompra.AgruparPorPresentacion(compra.Detalles))
+            {
+                var principal = linea.Key;
+                decimal valor;
+                if (!ingresado.TryGetValue(principal.id_detalleCompra, out valor))
+                {
+                    continue;
+                }
+
+                decimal pedido = principal.cantidad_presentacion ?? principal.cantidad;
+                if (valor > pedido)
+                {
+                    error = $"{principal.NombreItem}: lo recibido ({valor:0.####}) no puede ser mayor a lo pedido ({pedido:0.####}).";
+                    return null;
+                }
+
+                if (principal.cantidad_presentacion.HasValue && principal.cantidad_presentacion.Value > 0)
+                {
+                    decimal proporcion = valor / principal.cantidad_presentacion.Value;
+                    foreach (var d in new[] { principal }.Concat(linea.Value))
+                    {
+                        recibidos[d.id_detalleCompra] = Math.Round(d.cantidad * proporcion, 4);
+                    }
+                }
+                else
+                {
+                    recibidos[principal.id_detalleCompra] = valor;
+                }
+            }
+
+            if (recibidos.Count > 0 && recibidos.Values.All(v => v == 0))
+            {
+                error = "No se recibió ningún ítem. Si el pedido no llegó, anule la compra.";
+                return null;
+            }
+
+            return recibidos;
+        }
+
         private void CargarDatosParaVista(int? idProveedorSeleccionado = null, int? idTipoCompraSeleccionado = null, int? idTipoPagoSeleccionado = null)
         {
             try
             {
                 var proveedores = cdProveedor.ListarProveedoresActivos();
                 ViewBag.ListaProveedores = new SelectList(proveedores, "id_proveedor", "NombreCompleto", idProveedorSeleccionado);
+                ViewBag.ProveedoresEmpresa = proveedores.Where(p => p.esEmpresa).Select(p => p.id_proveedor).ToList();
 
                 var tiposCompra = cdTipoCompra.ListarTipoCompra();
                 ViewBag.ListaTiposCompra = new SelectList(tiposCompra, "id_tipoCompra", "Nombre", idTipoCompraSeleccionado);

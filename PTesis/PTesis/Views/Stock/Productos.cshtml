@@ -159,7 +159,13 @@
                                 <small class="text-muted">@stock.producto_descripcion</small>
                             </td>
                             <td class="text-center">@stock.polleria_nombre</td>
-                            <td class="text-center fw-bold">@stock.stock_actual.ToString("N2") @stock.abreviatura</td>
+                            <td class="text-center fw-bold">
+                                @stock.stock_actual.ToString("N2") @stock.abreviatura
+                                @if (stock.por_recibir > 0)
+                                {
+                                    <br /><span class="badge bg-warning text-dark fw-normal" title="Pedido en compras pendientes, aún no disponible para vender">+@stock.por_recibir.ToString("#,##0.####") por recibir</span>
+                                }
+                            </td>
                             <td class="text-center">@stock.stock_minimo.ToString("N2") @stock.abreviatura</td>
                             <td class="text-center">
                                 @if (stock.estado_stock == "NORMAL")
