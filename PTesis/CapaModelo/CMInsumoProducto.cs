@@ -65,11 +65,11 @@ namespace CapaModelo
         }
 
         /// <summary>
-        /// Precio por unidad chica (gr, ml): con 2 decimales Bs 0.0022 se vería como 0.00.
+        /// Precio por unidad chica (gr, ml): con 2 decimales Bs 0.0022 se vería como 0.00 y Bs 0.015 como 0.02.
         /// </summary>
         public static string FormatearPrecio(decimal precio)
         {
-            return precio != 0 && Math.Abs(precio) < 0.01m ? precio.ToString("0.######") : precio.ToString("N2");
+            return precio != 0 && Math.Abs(precio) < 1m ? precio.ToString("0.00####") : precio.ToString("N2");
         }
 
         // Constructor para inicializar propiedades
