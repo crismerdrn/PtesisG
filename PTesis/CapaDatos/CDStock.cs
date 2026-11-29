@@ -2,6 +2,7 @@
 using System;
 using System.Collections.Generic;
 using System.Data;
+using System.Diagnostics;
 using System.Data.SqlClient;
 using System.Linq;
 using System.Text;
@@ -64,6 +65,80 @@ namespace CapaDatos
                 decimal c;
                 if (porRecibir.TryGetValue(s.INSUMO_id_insumo, out c)) s.por_recibir = c;
             }
+        }
+
+        /// <summary>
+        /// Recetas activas con el stock disponible de cada insumo en la pollería (sin compras por recibir).
+        /// </summary>
+        public CMPlatosDisponiblesVista ListarPlatosDisponibles(int idPolleria)
+        {
+            var vista = new CMPlatosDisponiblesVista();
+            var productos = new Dictionary<int, CMPlatoDisponible>();
+            var presas = new Dictionary<int, CMPlatoLinea>();
+            try
+            {
+                using (SqlConnection cn = new SqlConnection(Conexion.CN))
+                {
+                    var cmd = new SqlCommand(@"
+                        SELECT p.id_producto, p.Nombre AS NombreProducto, ISNULL(p.PrecioVenta, 0) AS PrecioVenta,
+                               i.id_insumo, i.nombre AS NombreInsumo, ISNULL(m.Abreviatura, '') AS Abreviatura,
+                               ISNULL(ip.tipo_consumo, 'FIJO') AS tipo_consumo, ip.cantidad_requerida,
+                               ISNULL(si.stock_actual, 0) AS stock_actual
+                        FROM INSUMO_PRODUCTO ip
+                        INNER JOIN PRODUCTO p ON p.id_producto = ip.PRODUCTO_id_producto
+                        INNER JOIN INSUMO i ON i.id_insumo = ip.INSUMO_id_insumo
+                        LEFT JOIN MEDIDAS m ON m.id_medida = i.MEDIDAS_id_medida
+                        LEFT JOIN STOCK_INSUMO si ON si.INSUMO_id_insumo = i.id_insumo AND si.POLLERIA_id_polleria = @IdPolleria
+                        WHERE ip.estado = 1 AND p.Estado = 1
+                        ORDER BY p.Nombre, i.nombre", cn);
+                    cmd.Parameters.AddWithValue("@IdPolleria", idPolleria);
+                    cn.Open();
+                    using (SqlDataReader dr = cmd.ExecuteReader())
+                    {
+                        while (dr.Read())
+                        {
+                            int idProducto = Convert.ToInt32(dr["id_producto"]);
+                            CMPlatoDisponible producto;
+                            if (!productos.TryGetValue(idProducto, out producto))
+                            {
+                                producto = new CMPlatoDisponible
+                                {
+                                    IdProducto = idProducto,
+                                    NombreProducto = dr["NombreProducto"].ToString(),
+                                    PrecioVenta = Convert.ToDecimal(dr["PrecioVenta"])
+                                };
+                                productos[idProducto] = producto;
+                            }
+                            var linea = new CMPlatoLinea
+                            {
+                                IdInsumo = Convert.ToInt32(dr["id_insumo"]),
+                                NombreInsumo = dr["NombreInsumo"].ToString(),
+                                Abreviatura = dr["Abreviatura"].ToString(),
+                                TipoConsumo = dr["tipo_consumo"].ToString().ToUpperInvariant(),
+                                CantidadRequerida = Convert.ToDecimal(dr["cantidad_requerida"]),
+                                StockActual = Convert.ToDecimal(dr["stock_actual"])
+                            };
+                            producto.Lineas.Add(linea);
+                            if (linea.TipoConsumo == "PRESA" && !presas.ContainsKey(linea.IdInsumo))
+                            {
+                                presas[linea.IdInsumo] = linea;
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine("Error en ListarPlatosDisponibles: " + ex.Message);
+            }
+
+            string[] ordenPresas = { "pecho", "ala", "pierna", "contrapierna" };
+            vista.StockPresas = presas.Values
+                .OrderBy(p => { int i = Array.FindIndex(ordenPresas, o => p.NombreInsumo.Trim().ToLowerInvariant() == o); return i < 0 ? 99 : i; })
+                .ThenBy(p => p.NombreInsumo)
+                .ToList();
+            vista.Productos = productos.Values.ToList();
+            return vista;
         }
 
         public List<CMStock> ListarStockProductos(int? id_polleria = null)
