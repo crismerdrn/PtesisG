@@ -155,8 +155,8 @@ namespace CapaModelo
                 if (System.Linq.Enumerable.Any(Presas))
                     limites.Add(System.Linq.Enumerable.Max(Presas, l => l.Platos));
                 if (limites.Count == 0)
-                    limites = System.Linq.Enumerable.ToList(System.Linq.Enumerable.Select(Lineas, l => l.Platos));
-                return limites.Count == 0 ? 0 : System.Linq.Enumerable.Min(limites);
+                    return System.Linq.Enumerable.Any(Lineas) ? System.Linq.Enumerable.Max(Lineas, l => l.Platos) : 0;
+                return System.Linq.Enumerable.Min(limites);
             }
         }
 
