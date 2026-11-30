@@ -20,7 +20,7 @@
         </div>
 
         <div class="card-body">
-            @using (Html.BeginForm())
+            @using (Html.BeginForm(null, null, FormMethod.Post, new { data_proteger = "true" }))
             {
                 @Html.AntiForgeryToken()
                 @Html.HiddenFor(m => m.id_insumo)

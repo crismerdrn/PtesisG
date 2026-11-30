@@ -11,7 +11,7 @@
         </div>
 
         <div class="card-body">
-            @using (Html.BeginForm("Create", "Compra", FormMethod.Post, new { id = "formCompra" }))
+            @using (Html.BeginForm("Create", "Compra", FormMethod.Post, new { id = "formCompra", data_proteger = "true" }))
             {
                 @Html.AntiForgeryToken()
 
