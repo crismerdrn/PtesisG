@@ -28,7 +28,16 @@ $(document).ready(function () {
     });
 
     // Evento de búsqueda
-    $('#buscadorItem').on('input keyup', function () {
+    // Enter en el buscador agrega el primer resultado
+    $('#buscadorItem').on('keydown', function (e) {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+        if ($('#resultadosBusqueda').is(':visible') && resultadosActuales.length) {
+            seleccionarResultado(0);
+        }
+    });
+
+    $('#buscadorItem').on('input', function () {
         const termino = $(this).val().trim();
         if (termino.length >= 2) {
             buscarItems(termino);
@@ -44,9 +53,13 @@ $(document).ready(function () {
     });
 });
 
+let busquedaActual = 0;
+
 function buscarItems(termino) {
+    const busqueda = ++busquedaActual;
     $.post(COMPRA_CONFIG.urlBuscarProductos, { term: termino }, function (productos) {
         $.post(COMPRA_CONFIG.urlBuscarInsumos, { term: termino }, function (insumos) {
+            if (busqueda !== busquedaActual) return;
             let resultados = [];
 
             if (filtroTipo === 'TODOS' || filtroTipo === 'PRODUCTO') {
@@ -382,8 +395,8 @@ $('#formCompra').submit(function (e) {
         if (detalle.cantidad <= 0) {
             errores.push('• Ítem ' + (index + 1) + ' (' + detalle.nombre + '): Cantidad mayor a 0.');
         }
-        if (detalle.precioUnitario < 0) {
-            errores.push('• Ítem ' + (index + 1) + ' (' + detalle.nombre + '): El precio no puede ser negativo.');
+        if (!(detalle.precioUnitario > 0)) {
+            errores.push('• Ítem ' + (index + 1) + ' (' + detalle.nombre + '): El precio debe ser mayor a 0.');
         }
     });
 

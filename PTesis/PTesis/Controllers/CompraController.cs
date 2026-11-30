@@ -133,6 +133,13 @@ namespace PTesis.Controllers
                     return View(compra);
                 }
 
+                if (detalles.Any(d => d.precioUnitario <= 0 || d.subtotal <= 0))
+                {
+                    TempData["Error"] = "El precio de cada ítem debe ser mayor a 0.";
+                    CargarDatosParaVista(compra.PROVEEDOR_id_proveedor, compra.TIPO_COMPRA_id_tipoCompra, compra.IdTipoPago);
+                    return View(compra);
+                }
+
                 compra.MontoTotal = detalles.Sum(d => d.subtotal);
 
                 var usuarioActual = ObtenerUsuarioActual();
@@ -379,6 +386,13 @@ namespace PTesis.Controllers
                 if (detalles == null || detalles.Count == 0)
                 {
                     TempData["Error"] = "Debe agregar al menos un item a la compra.";
+                    CargarDatosParaVista(compra.PROVEEDOR_id_proveedor, compra.TIPO_COMPRA_id_tipoCompra, compra.IdTipoPago);
+                    return View(compra);
+                }
+
+                if (detalles.Any(d => d.precioUnitario <= 0 || d.subtotal <= 0))
+                {
+                    TempData["Error"] = "El precio de cada ítem debe ser mayor a 0.";
                     CargarDatosParaVista(compra.PROVEEDOR_id_proveedor, compra.TIPO_COMPRA_id_tipoCompra, compra.IdTipoPago);
                     return View(compra);
                 }
@@ -671,8 +685,9 @@ namespace PTesis.Controllers
             try
             {
                 var insumos = cdInsumo.ListarInsumos()
-                    .Where(i => (i.nombre.ToLower().Contains(term.ToLower()) ||
-                               i.descripcion.ToLower().Contains(term.ToLower())) && i.estado)
+                    .Where(i => i.estado &&
+                                ((i.nombre ?? "").IndexOf(term ?? "", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                 (i.descripcion ?? "").IndexOf(term ?? "", StringComparison.OrdinalIgnoreCase) >= 0))
                     .Select(i => new
                     {
                         id = i.id_insumo,

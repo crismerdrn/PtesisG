@@ -13,7 +13,7 @@
         </div>
 
         <div class="card-body">
-            @using (Html.BeginForm("CreateMultiple", "InsumoProducto", FormMethod.Post, new { id = "formReceta" }))
+            @using (Html.BeginForm("CreateMultiple", "InsumoProducto", FormMethod.Post, new { id = "formReceta", data_proteger = "true" }))
             {
                 @Html.AntiForgeryToken()
                 <input type="hidden" id="insumosJson" name="insumosJson" value="[]" />

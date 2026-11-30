@@ -31,7 +31,7 @@
                 </ul>
             </div>
 
-            @using (Html.BeginForm("Edit", "Compra", new { id = Model.id_compra }, FormMethod.Post, new { id = "formCompra" }))
+            @using (Html.BeginForm("Edit", "Compra", new { id = Model.id_compra }, FormMethod.Post, new { id = "formCompra", data_proteger = "true" }))
             {
                 @Html.AntiForgeryToken()
                 @Html.HiddenFor(m => m.id_compra)
