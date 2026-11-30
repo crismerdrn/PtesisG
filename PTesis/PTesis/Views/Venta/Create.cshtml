@@ -193,6 +193,9 @@
                 }
                 renderizarTabla();
                 actualizarTotal();
+                if (detalles.length && window.FormularioProtegido) {
+                    FormularioProtegido.marcar();
+                }
             } else {
                 sessionStorage.removeItem('ventaDetalles');
             }
