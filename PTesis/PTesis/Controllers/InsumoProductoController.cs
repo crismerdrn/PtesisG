@@ -60,8 +60,10 @@ namespace PTesis.Controllers
                 ViewBag.Buscar = buscar;
             }
 
-            // Filtro por estado
-            if (!string.IsNullOrEmpty(estado))
+            // Filtro por estado: por defecto solo las líneas activas
+            if (string.IsNullOrEmpty(estado)) estado = "activo";
+            ViewBag.EstadoFiltro = estado;
+            if (estado != "todos")
             {
                 bool estadoBool = estado.ToLower() == "activo";
                 lista = lista.Where(ip => ip.estado == estadoBool).ToList();
