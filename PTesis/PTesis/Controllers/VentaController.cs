@@ -383,6 +383,13 @@ namespace PTesis.Controllers
                     return RedirectToAction("Index");
                 }
 
+                motivo = (motivo ?? "").Trim();
+                if (motivo.Length < 3 || motivo.Length > 500)
+                {
+                    TempData["Error"] = "El motivo de anulación debe tener entre 3 y 500 caracteres.";
+                    return RedirectToAction("Anular", new { id = id });
+                }
+
                 var usuarioActual = ObtenerUsuarioActual();
                 if (usuarioActual == null)
                 {

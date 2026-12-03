@@ -83,6 +83,11 @@ namespace PTesis.Controllers
                     return RedirectToAction("Index");
                 }
 
+                if (string.IsNullOrWhiteSpace(u.password))
+                {
+                    ModelState.AddModelError("password", "La contraseña es obligatoria.");
+                }
+
                 if (ModelState.IsValid)
                 {
                     if (datos.ExisteUsuario(u.usuario))

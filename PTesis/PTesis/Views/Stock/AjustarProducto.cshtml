@@ -65,6 +65,7 @@
                                     rows = "3",
                                     placeholder = "Motivo del ajuste de stock..."
                                 })
+                                @Html.ValidationMessageFor(m => m.observaciones, "", new { @class = "text-danger small" })
                             </div>
                         </div>
 

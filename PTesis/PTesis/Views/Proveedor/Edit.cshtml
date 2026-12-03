@@ -85,7 +85,7 @@
                                 @Html.TextBoxFor(m => m.Nombre,
                                     new
                                     {
-                                        @class = "form-control" + (ViewData.ModelState["Nombre"]?.Errors?.Count > 0 ? " is-invalid" : ""),
+                                        data_solo = "letras", @class = "form-control" + (ViewData.ModelState["Nombre"]?.Errors?.Count > 0 ? " is-invalid" : ""),
                                         placeholder = "Nombre",
                                         maxlength = "250"
                                     })
@@ -99,7 +99,7 @@
                                 @Html.TextBoxFor(m => m.Apellido,
                                     new
                                     {
-                                        @class = "form-control" + (ViewData.ModelState["Apellido"]?.Errors?.Count > 0 ? " is-invalid" : ""),
+                                        data_solo = "letras", @class = "form-control" + (ViewData.ModelState["Apellido"]?.Errors?.Count > 0 ? " is-invalid" : ""),
                                         placeholder = "Apellido",
                                         maxlength = "250"
                                     })
@@ -135,7 +135,9 @@
                                 {
                                     @class = "form-control" + (ViewData.ModelState["Telefono"]?.Errors?.Count > 0 ? " is-invalid" : ""),
                                     placeholder = "Teléfono",
-                                    maxlength = "250"
+                                    type = "tel",
+                                    inputmode = "numeric",
+                                    maxlength = "15"
                                 })
                             @Html.LabelFor(m => m.Telefono)
                             @Html.ValidationMessageFor(m => m.Telefono, "", new { @class = "invalid-feedback d-block" })

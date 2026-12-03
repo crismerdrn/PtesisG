@@ -12,10 +12,12 @@ namespace CapaModelo
         public int id_producto { get; set; }
 
         [Required(ErrorMessage = "El Nombre es obligatorio")]
-        [StringLength(250)]
+        [StringLength(250, MinimumLength = 2, ErrorMessage = "Debe tener entre 2 y 250 caracteres.")]
+        [RegularExpression(Patrones.Texto, ErrorMessage = Patrones.MsjTexto)]
         public string Nombre { get; set; }
+        [StringLength(500, ErrorMessage = "No puede superar los 500 caracteres.")]
+        [RegularExpression(Patrones.SinEtiquetas, ErrorMessage = Patrones.MsjSinEtiquetas)]
 
-        [StringLength(500)]
         public string Descripcion { get; set; }
 
         [Required(ErrorMessage = "El Precio de Venta es obligatorio")]
@@ -26,9 +28,11 @@ namespace CapaModelo
         public decimal PrecioVenta { get; set; }
 
         [Required(ErrorMessage = "Debe seleccionar una Medida")]
+        [Range(1, int.MaxValue, ErrorMessage = "Debe seleccionar una Medida")]
         public int MEDIDAS_id_medida { get; set; }
 
         [Required(ErrorMessage = "Debe seleccionar un Tipo de Producto")]
+        [Range(1, int.MaxValue, ErrorMessage = "Debe seleccionar un Tipo de Producto")]
         public int TIPO_PRODUCTO_id_tipoProducto { get; set; }
         public string Medida { get; set; }
         public string AbreviaturaMedida { get; set; }

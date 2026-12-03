@@ -129,6 +129,18 @@ namespace PTesis.Controllers
                 return RedirectToAction("Index");
             }
 
+            nombre = (nombre ?? "").Trim();
+            if (nombre.Length < 2 || nombre.Length > 100 || !System.Text.RegularExpressions.Regex.IsMatch(nombre, Patrones.Texto))
+            {
+                TempData["Error"] = "El nombre de la presentación debe tener entre 2 y 100 caracteres, contener letras y no incluir < >.";
+                return RedirectToAction("Edit", new { id = idInsumo });
+            }
+            if (factor <= 0 || factor > 1000000)
+            {
+                TempData["Error"] = "La equivalencia debe ser mayor a 0 y no superar 1,000,000.";
+                return RedirectToAction("Edit", new { id = idInsumo });
+            }
+
             string mensaje;
             var presentacion = new CMPresentacionInsumo { INSUMO_id_insumo = idInsumo, nombre = nombre, factor = factor };
             bool ok = cdInsumo.RegistrarPresentacion(presentacion, out mensaje);

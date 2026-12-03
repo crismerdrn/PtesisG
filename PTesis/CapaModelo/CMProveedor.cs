@@ -19,41 +19,43 @@ namespace CapaModelo
         [Display(Name = "Razón Social")]
         [StringLength(250, ErrorMessage = "La razón social no puede exceder los 250 caracteres")]
         [RequiredIf("esEmpresa", true, ErrorMessage = "La razón social es obligatoria para empresas")]
+        [RegularExpression(Patrones.Texto, ErrorMessage = Patrones.MsjTexto)]
         public string RazonSocial { get; set; }
 
         [Display(Name = "NIT")]
         [StringLength(50, ErrorMessage = "El NIT no puede exceder los 50 caracteres")]
         [RequiredIf("esEmpresa", true, ErrorMessage = "El NIT es obligatorio para empresas")]
-        [RegularExpression(@"^[0-9-]+$", ErrorMessage = "El NIT solo puede contener números y guiones")]
+        [RegularExpression(Patrones.NIT, ErrorMessage = Patrones.MsjNIT)]
         public string NIT { get; set; }
 
         // Campos para Persona
         [Display(Name = "Nombre")]
         [StringLength(250, MinimumLength = 2, ErrorMessage = "El nombre debe tener entre 2 y 250 caracteres")]
-        [RegularExpression(@"^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$", ErrorMessage = "El nombre solo puede contener letras y espacios")]
         [RequiredIf("esEmpresa", false, ErrorMessage = "El nombre es obligatorio para personas")]
+        [RegularExpression(Patrones.Letras, ErrorMessage = Patrones.MsjLetras)]
         public string Nombre { get; set; }
 
         [Display(Name = "Apellido")]
         [StringLength(250, MinimumLength = 2, ErrorMessage = "El apellido debe tener entre 2 y 250 caracteres")]
-        [RegularExpression(@"^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$", ErrorMessage = "El apellido solo puede contener letras y espacios")]
         [RequiredIf("esEmpresa", false, ErrorMessage = "El apellido es obligatorio para personas")]
+        [RegularExpression(Patrones.Letras, ErrorMessage = Patrones.MsjLetras)]
         public string Apellido { get; set; }
 
         [Display(Name = "Cédula de Identidad")]
-        [StringLength(250, ErrorMessage = "El CI no puede exceder los 250 caracteres")]
         [RequiredIf("esEmpresa", false, ErrorMessage = "El CI es obligatorio para personas")]
+        [StringLength(18, ErrorMessage = "No puede superar los 18 caracteres.")]
+        [RegularExpression(Patrones.CI, ErrorMessage = Patrones.MsjCI)]
         public string CI { get; set; }
 
         // Campos comunes
         [Required(ErrorMessage = "El teléfono es obligatorio")]
-        [StringLength(250, MinimumLength = 8, ErrorMessage = "El teléfono debe tener entre 8 y 250 caracteres")]
-        [Phone(ErrorMessage = "Formato de teléfono inválido")]
         [Display(Name = "Teléfono")]
+        [RegularExpression(Patrones.Telefono, ErrorMessage = Patrones.MsjTelefono)]
         public string Telefono { get; set; }
 
         [StringLength(250, ErrorMessage = "La dirección no puede exceder los 250 caracteres")]
         [Display(Name = "Dirección")]
+        [RegularExpression(Patrones.SinEtiquetas, ErrorMessage = Patrones.MsjSinEtiquetas)]
         public string Direccion { get; set; }
 
         [StringLength(250, ErrorMessage = "El email no puede exceder los 250 caracteres")]
