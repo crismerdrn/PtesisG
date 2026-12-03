@@ -1,14 +1,14 @@
-// Validaciones de entrada comunes: teléfono, NIT y CI solo números; nombres solo letras; números sin "e" ni signos.
+﻿// Validaciones de entrada comunes: teléfono solo números; NIT y CI números con complemento; nombres solo letras; números sin "e" ni signos.
 (function ($) {
     var FILTROS = {
         numeros: /[^0-9]/g,
         letras: /[^a-zA-ZáéíóúÁÉÍÓÚüÜñÑ\s'.-]/g,
-        ci: /[^0-9A-Za-z-]/g
+        documento: /[^0-9A-Za-z -]/g
     };
     var AUTOMATICOS = [
         { selector: 'input[name="Telefono"], input[name="telefono"]', solo: 'numeros', max: 15 },
-        { selector: 'input[name="NIT"]', solo: 'numeros', max: 20 },
-        { selector: 'input[name="CI"]', solo: 'ci', max: 16 }
+        { selector: 'input[name="NIT"]', solo: 'documento', max: 26 },
+        { selector: 'input[name="CI"]', solo: 'documento', max: 18 }
     ];
 
     $(function () {

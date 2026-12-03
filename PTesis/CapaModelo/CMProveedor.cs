@@ -43,7 +43,7 @@ namespace CapaModelo
 
         [Display(Name = "Cédula de Identidad")]
         [RequiredIf("esEmpresa", false, ErrorMessage = "El CI es obligatorio para personas")]
-        [StringLength(16, ErrorMessage = "No puede superar los 16 caracteres.")]
+        [StringLength(18, ErrorMessage = "No puede superar los 18 caracteres.")]
         [RegularExpression(Patrones.CI, ErrorMessage = Patrones.MsjCI)]
         public string CI { get; set; }
 
