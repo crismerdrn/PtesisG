@@ -495,9 +495,9 @@ namespace PTesis.Controllers
                 return RedirectToAction("Details", new { id = id });
             }
 
+            ViewBag.MostrarAdvertenciaStock = compra.Estado == "COMPLETADA";
             if (compra.Estado == "COMPLETADA")
             {
-                ViewBag.MostrarAdvertenciaStock = true;
                 ViewBag.Advertencia = "⚠️ ALERTA: Esta compra está COMPLETADA. Al anularla, se revertirá el stock de todos los productos y/o insumos.";
             }
             return View(compra);
