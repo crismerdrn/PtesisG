@@ -18,7 +18,7 @@
                 <div class="row g-3">
                     <div class="col-md-6">
                         <div class="form-floating">
-                            @Html.TextBoxFor(m => m.nombre, new { @class = "form-control", placeholder = "Nombre" })
+                            @Html.TextBoxFor(m => m.nombre, new { @class = "form-control", data_solo = "letras", maxlength = "250", placeholder = "Nombre" })
                             @Html.LabelFor(m => m.nombre)
                             @Html.ValidationMessageFor(m => m.nombre, "", new { @class = "text-danger" })
                         </div>
@@ -26,7 +26,7 @@
 
                     <div class="col-md-6">
                         <div class="form-floating">
-                            @Html.TextBoxFor(m => m.apellido, new { @class = "form-control", placeholder = "Apellido" })
+                            @Html.TextBoxFor(m => m.apellido, new { @class = "form-control", data_solo = "letras", maxlength = "250", placeholder = "Apellido" })
                             @Html.LabelFor(m => m.apellido)
                             @Html.ValidationMessageFor(m => m.apellido, "", new { @class = "text-danger" })
                         </div>
@@ -48,12 +48,12 @@
                                 @class = "form-control",
                                 placeholder = "Teléfono",
                                 type = "tel",
-                                maxlength = "20",
-                                pattern = "[0-9]{6,20}",
-                                title = "Ingrese solo números (6-20 dígitos)"
+                                maxlength = "15",
+                                pattern = "[0-9]{7,15}",
+                                title = "Ingrese solo números (7-15 dígitos)"
                             })
                             @Html.LabelFor(m => m.telefono)
-                            <small class="text-muted">Solo números, entre 6 y 20 dígitos</small>
+                            <small class="text-muted">Solo números, entre 7 y 15 dígitos</small>
                             @Html.ValidationMessageFor(m => m.telefono, "", new { @class = "text-danger" })
                         </div>
                     </div>

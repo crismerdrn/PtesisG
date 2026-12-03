@@ -10,6 +10,8 @@ namespace CapaModelo
     public class CMCompra
     {
             public int id_compra { get; set; }
+            [StringLength(100, ErrorMessage = "No puede superar los 100 caracteres.")]
+            [RegularExpression(Patrones.SinEtiquetas, ErrorMessage = Patrones.MsjSinEtiquetas)]
             public string Referencia { get; set; }
             public decimal MontoTotal { get; set; }
             public DateTime FechaCompra { get; set; }

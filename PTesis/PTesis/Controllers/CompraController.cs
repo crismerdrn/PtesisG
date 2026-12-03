@@ -133,6 +133,13 @@ namespace PTesis.Controllers
                     return View(compra);
                 }
 
+                if (compra.FechaCompra.Date > DateTime.Today)
+                {
+                    TempData["Error"] = "La fecha de compra no puede ser posterior a hoy.";
+                    CargarDatosParaVista(compra.PROVEEDOR_id_proveedor, compra.TIPO_COMPRA_id_tipoCompra, compra.IdTipoPago);
+                    return View(compra);
+                }
+
                 if (detalles.Any(d => d.precioUnitario <= 0 || d.subtotal <= 0))
                 {
                     TempData["Error"] = "El precio de cada ítem debe ser mayor a 0.";
@@ -386,6 +393,13 @@ namespace PTesis.Controllers
                 if (detalles == null || detalles.Count == 0)
                 {
                     TempData["Error"] = "Debe agregar al menos un item a la compra.";
+                    CargarDatosParaVista(compra.PROVEEDOR_id_proveedor, compra.TIPO_COMPRA_id_tipoCompra, compra.IdTipoPago);
+                    return View(compra);
+                }
+
+                if (compra.FechaCompra.Date > DateTime.Today)
+                {
+                    TempData["Error"] = "La fecha de compra no puede ser posterior a hoy.";
                     CargarDatosParaVista(compra.PROVEEDOR_id_proveedor, compra.TIPO_COMPRA_id_tipoCompra, compra.IdTipoPago);
                     return View(compra);
                 }

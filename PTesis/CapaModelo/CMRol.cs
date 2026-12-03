@@ -18,6 +18,7 @@ namespace CapaModelo
 
         [Required(ErrorMessage = "La descripción es obligatoria")]
         [StringLength(200, MinimumLength = 10, ErrorMessage = "La descripción debe tener entre 10 y 200 caracteres")]
+        [RegularExpression(Patrones.Texto, ErrorMessage = Patrones.MsjTexto)]
         public string Descripcion { get; set; }
 
     }

@@ -13,7 +13,13 @@ namespace CapaModelo
 
         // <-- 2. REGLA DE VALIDACIÓN APLICADA
         [Required(ErrorMessage = "El nombre es obligatorio.")]
+        [StringLength(100, MinimumLength = 2, ErrorMessage = "Debe tener entre 2 y 100 caracteres.")]
+        [RegularExpression(Patrones.Texto, ErrorMessage = Patrones.MsjTexto)]
         public string nombre { get; set; }
+
+        [StringLength(250, ErrorMessage = "No puede superar los 250 caracteres.")]
+
+        [RegularExpression(Patrones.SinEtiquetas, ErrorMessage = Patrones.MsjSinEtiquetas)]
 
         public string descripcion { get; set; }
         public bool Estado { get; set; }

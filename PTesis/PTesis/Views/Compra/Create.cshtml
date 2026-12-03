@@ -30,6 +30,7 @@
                                     maxlength = "50"
                                 })
                             <label for="Referencia">N° Factura / Nota (Opcional, solo empresa)</label>
+                            @Html.ValidationMessageFor(m => m.Referencia, "", new { @class = "text-danger small" })
                         </div>
                     </div>
 
@@ -93,7 +94,7 @@
                     <div class="col-md-4">
                         <div class="form-floating">
                             <input type="date" class="form-control"
-                                   id="FechaCompra" name="FechaCompra"
+                                   id="FechaCompra" name="FechaCompra" data-no-futuro
                                    value="@DateTime.Now.ToString("yyyy-MM-dd")" />
                             <label for="FechaCompra">Fecha de Compra</label>
                         </div>

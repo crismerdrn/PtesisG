@@ -12,12 +12,14 @@ namespace CapaModelo
         public int id_tipoVenta { get; set; }
 
         [Required(ErrorMessage = "El nombre del tipo de venta es obligatorio")]
-        [StringLength(50, ErrorMessage = "El nombre no puede superar los 50 caracteres")]
         [Display(Name = "Nombre")]
+        [StringLength(50, MinimumLength = 2, ErrorMessage = "Debe tener entre 2 y 50 caracteres.")]
+        [RegularExpression(Patrones.Texto, ErrorMessage = Patrones.MsjTexto)]
         public string nombre { get; set; }
 
         [StringLength(150, ErrorMessage = "La descripción no puede superar los 150 caracteres")]
         [Display(Name = "Descripción")]
+        [RegularExpression(Patrones.SinEtiquetas, ErrorMessage = Patrones.MsjSinEtiquetas)]
         public string descripcion { get; set; }
 
         [Display(Name = "Estado")]
