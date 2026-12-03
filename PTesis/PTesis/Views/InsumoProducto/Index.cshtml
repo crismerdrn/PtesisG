@@ -64,9 +64,9 @@
                 <!-- Desplegable de Estado -->
                 <div class="col-md-2">
                     <select name="estado" class="form-select" onchange="this.form.submit()">
-                        <option value="">Todos los estados</option>
-                        <option value="activo" @(ViewBag.EstadoFiltro == "activo" ? "selected" : "")>Activo</option>
-                        <option value="inactivo" @(ViewBag.EstadoFiltro == "inactivo" ? "selected" : "")>Inactivo</option>
+                        <option value="activo" @(ViewBag.EstadoFiltro == "activo" ? "selected" : "")>Activos</option>
+                        <option value="inactivo" @(ViewBag.EstadoFiltro == "inactivo" ? "selected" : "")>Inactivos</option>
+                        <option value="todos" @(ViewBag.EstadoFiltro == "todos" ? "selected" : "")>Todos los estados</option>
                     </select>
                 </div>
 
@@ -94,7 +94,6 @@
                             <tr>
                                 <th style="width: 18%;">Producto</th>
                                 <th>Siempre</th>
-                                <th>Presa a elegir</th>
                                 <th>Guarniciones a elección</th>
                                 <th class="text-center" style="width: 170px;">Acciones</th>
                             </tr>
@@ -107,14 +106,14 @@
                                     <td>
                                         <span class="fw-semibold">@primero.NombreProducto</span>
                                     </td>
-                                    @foreach (var tipo in new[] { "FIJO", "PRESA", "GUARNICION" })
+                                    @foreach (var tipo in new[] { "FIJO", "GUARNICION" })
                                     {
                                         <td>
-                                            @foreach (var item in grupo.Where(ip => (ip.tipo_consumo ?? "FIJO") == tipo))
+                                            @foreach (var item in grupo.Where(ip => ((ip.tipo_consumo ?? "FIJO") == "GUARNICION" ? "GUARNICION" : "FIJO") == tipo))
                                             {
                                                 <span class="badge @(item.estado ? "bg-light text-dark border" : "bg-secondary text-decoration-line-through") me-1 mb-1 p-2"
                                                       title="@(item.estado ? "Activo" : "Inactivo")@(string.IsNullOrEmpty(item.observaciones) ? "" : " - " + item.observaciones)">
-                                                    @item.NombreInsumo: <strong>@item.ConsumoPorUnidad</strong>
+                                                    @item.NombreInsumo: <strong>@item.ConsumoPorUnidad</strong>@(item.tipo_consumo == "PRESA" ? " (presa a elegir)" : "")
                                                     @if (ViewBag.PuedeEditar != null && (bool)ViewBag.PuedeEditar)
                                                     {
                                                         <a href="@Url.Action("Edit", new { id = item.id_insumo_producto, idProducto = ViewBag.IdProductoSeleccionado })"
